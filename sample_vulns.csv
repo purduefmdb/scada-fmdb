@@ -1,0 +1,3 @@
+CVE,Vendor,Product,CVSS,Severity,CWE,Network,KEV,Released,Description
+CVE-2027-0001,Schneider,Modicon M340,9.1,Critical,CWE-287,Yes,No,2027-01-05,Auth bypass in web UI
+CVE-2027-0002,Honeywell,Experion PKS,7.5,High,CWE-120,Yes,Yes,2027-01-06,Buffer overflow in parser
