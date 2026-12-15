@@ -437,7 +437,7 @@ document.getElementById('vres').innerHTML=`<p class="count">${fmt(r.length)} of 
 <div class="pager"><button type="button" id="prev" ${page?'':'disabled'}>Previous</button><span class="sub">Page ${page+1} of ${pages}</span><button type="button" id="nxt" ${page<pages-1?'':'disabled'}>Next</button></div>`;
 }
 
-let ifl={src:'',rel:'',q:'',atk:'',ctry:''};
+let ifl={src:'',rel:'',q:'',atk:'',ctry:'',acat:''};
 function incView(){
 const I=M.incidents,rels=[...new Set(I.map(i=>i.relevance))],srcs=[...new Set(I.map(i=>i.source))];
 const atks=[...new Set(I.map(i=>i.attack_type).filter(Boolean))].sort(),ctrys=[...new Set(I.map(i=>i.country).filter(Boolean))].sort();
@@ -451,15 +451,17 @@ return `<h2>Incidents</h2><p class="sub">${fmt(I.length)} incidents from four so
 <label>Source<select id="isrc"><option value="">All</option>${srcs.map(s=>`<option value="${esc(s)}" ${s===ifl.src?'selected':''}>${esc(short(s))}</option>`).join('')}</select></label>
 <label>Relevance<select id="irel"><option value="">All</option>${rels.map(r=>`<option ${r===ifl.rel?'selected':''}>${esc(r)}</option>`).join('')}</select></label>
 <label>Attack<select id="iatk"><option value="">All</option>${atks.map(a=>`<option ${a===ifl.atk?'selected':''}>${esc(a)}</option>`).join('')}</select></label>
-<label>Country<select id="ictry"><option value="">All</option>${ctrys.map(c=>`<option ${c===ifl.ctry?'selected':''}>${esc(c)}</option>`).join('')}</select></label></div><div id="ires"></div>`;
+<label>Country<select id="ictry"><option value="">All</option>${ctrys.map(c=>`<option ${c===ifl.ctry?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
+<label>ATT&amp;CK (ICS)<select id="iacat"><option value="">All</option>${ATK_ORDER.map(c=>`<option ${c===ifl.acat?'selected':''}>${esc(c)}</option>`).join('')}</select></label></div><div id="ires"></div>`;
 }
 function incRows(){
+enrichInc();
 const q=ifl.q.toLowerCase();
-const r=M.incidents.filter(i=>(!ifl.src||i.source===ifl.src)&&(!ifl.rel||i.relevance===ifl.rel)&&(!q||[i.name,i.attack_type,i.country,i.description,i.industry].join(' ').toLowerCase().includes(q))&&(!ifl.atk||i.attack_type===ifl.atk)&&(!ifl.ctry||i.country===ifl.ctry));
-EXPORT={title:'Incidents',cols:[{label:'Date',get:i=>i.date_reported||i.year||''},{label:'Incident',get:i=>i.name},{label:'Relevance',get:i=>i.relevance},{label:'Attack',get:i=>i.attack_type},{label:'Country',get:i=>i.country||''},{label:'Industry',get:i=>i.industry||''},{label:'Source',get:i=>i.source},{label:'Origin',get:i=>i.origin},{label:'Description',get:i=>i.description||''},{label:'Reference',get:i=>i.references_text||''}],rows:r};
+const r=M.incidents.filter(i=>(!ifl.src||i.source===ifl.src)&&(!ifl.rel||i.relevance===ifl.rel)&&(!q||[i.name,i.attack_type,i.country,i.description,i.industry,i._atk.cat].join(' ').toLowerCase().includes(q))&&(!ifl.atk||i.attack_type===ifl.atk)&&(!ifl.ctry||i.country===ifl.ctry)&&(!ifl.acat||i._atk.cat===ifl.acat));
+EXPORT={title:'Incidents',cols:[{label:'Date',get:i=>i.date_reported||i.year||''},{label:'Incident',get:i=>i.name},{label:'Relevance',get:i=>i.relevance},{label:'Attack',get:i=>i.attack_type},{label:'ATT&CK category',get:i=>i._atk.cat},{label:'ATT&CK technique',get:i=>i._atk.tid+' '+i._atk.tech},{label:'ATT&CK basis',get:i=>i._atk.basis},{label:'Country',get:i=>i.country||''},{label:'Industry',get:i=>i.industry||''},{label:'Source',get:i=>i.source},{label:'Origin',get:i=>i.origin},{label:'Description',get:i=>i.description||''},{label:'Reference',get:i=>i.references_text||''}],rows:r};
 const link=i=>/^https?:/.test(i.references_text||'')?`<a href="${esc(i.references_text)}" style="color:inherit">source</a>`:esc((i.references_text||'').slice(0,60));
-document.getElementById('ires').innerHTML=`<p class="count">${fmt(r.length)} of ${fmt(M.incidents.length)} incidents</p><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Incident</th><th>Relevance</th><th>Attack</th><th>Country</th><th>From</th></tr></thead><tbody>
-${r.map(i=>`<tr><td class="num" data-l="Date">${esc(i.date_reported||i.year)}</td><td data-l="Incident">${esc(i.name)}${i.description?`<div class="sub">${esc(i.description)}</div>`:''}</td><td data-l="Relevance">${esc(i.relevance)}</td><td data-l="Attack">${esc(i.attack_type)}</td><td data-l="Country">${esc(i.country||i.industry||'')}</td><td data-l="From"><span class="tag ${oc(i.origin)}">${esc(i._up?i.source:(i.source.startsWith('OTCAD')?'OTCAD':i.source.startsWith('Hackmageddon')?'Hackmageddon':i.source.startsWith('VCDB')?'VCDB':'MITRE ATT&CK'))}</span><div class="sub">${link(i)}</div></td></tr>`).join('')||'<tr><td colspan="6">No incidents match.</td></tr>'}</tbody></table></div>`;
+document.getElementById('ires').innerHTML=`<p class="count">${fmt(r.length)} of ${fmt(M.incidents.length)} incidents</p><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Incident</th><th>Relevance</th><th>Attack</th><th>ATT&CK (ICS)</th><th>Country</th><th>From</th></tr></thead><tbody>
+${r.map(i=>`<tr><td class="num" data-l="Date">${esc(i.date_reported||i.year)}</td><td data-l="Incident">${esc(i.name)}${i.description?`<div class="sub">${esc(i.description)}</div>`:''}</td><td data-l="Relevance">${esc(i.relevance)}</td><td data-l="Attack">${esc(i.attack_type)}</td><td data-l="ATT&CK (ICS)" title="${esc(i._atk.tid+' '+i._atk.tech)}">${esc(i._atk.cat)}</td><td data-l="Country">${esc(i.country||i.industry||'')}</td><td data-l="From"><span class="tag ${oc(i.origin)}">${esc(i._up?i.source:(i.source.startsWith('OTCAD')?'OTCAD':i.source.startsWith('Hackmageddon')?'Hackmageddon':i.source.startsWith('VCDB')?'VCDB':'MITRE ATT&CK'))}</span><div class="sub">${link(i)}</div></td></tr>`).join('')||'<tr><td colspan="7">No incidents match.</td></tr>'}</tbody></table></div>`;
 }
 
 let sv='LLOYDS-S1';
@@ -525,7 +527,35 @@ const OTSYS_MAP={'SCADA / HMI software':'SCADA / HMI','Controller / PLC / field 
 const OTSYS_LIST=['SCADA / HMI','PLC / RTU / Controller','Engineering Workstation','Data Historian','OPC / Platform services','Remote Access','Network device','Other OT / IT','Out of scope'];
 function otSys(v){const cs=v.classes||[];for(const c of cs){if(OTSYS_MAP[c])return OTSYS_MAP[c];}return 'Other OT / IT';}
 function fipsOf(v){if(v.kev==='Yes')return 'High';const s=v.severity;return (s==='Critical'||s==='High')?'High':s==='Medium'?'Moderate':s==='Low'?'Low':'Unknown';}
-function enrichNIST(){if(!V)return;V.forEach(v=>{if(v._enr)return;const g=nistGroup(v);v._g=g;v._cat=NISTCAT[g];v._fips=fipsOf(v);v._ot=otSys(v);v._enr=true;});}
+// ===== ATT&CK for ICS labelling (attack category per record) =====
+const ATK_ORDER=['Unauthorized command / parameter','Credential abuse','Exploit public-facing / HMI','Denial of service','Remote-service pivot','Other / not ICS-specific'];
+const ATK_TECH={
+ 'Unauthorized command / parameter':{tid:'T0855 / T0836',tech:'Unauthorized Command Message / Modify Parameter',tac:'Impair Process Control'},
+ 'Credential abuse':{tid:'T0812 / T0859',tech:'Default Credentials / Valid Accounts',tac:'Lateral Movement / Initial Access'},
+ 'Exploit public-facing / HMI':{tid:'T0819',tech:'Exploit Public-Facing Application',tac:'Initial Access'},
+ 'Denial of service':{tid:'T0814',tech:'Denial of Service',tac:'Inhibit Response Function'},
+ 'Remote-service pivot':{tid:'T0866 / T0859',tech:'Exploitation of Remote Services / Valid Accounts',tac:'Lateral Movement'},
+ 'Other / not ICS-specific':{tid:'—',tech:'—',tac:'—'}};
+function atkPack(cat,basis){var t=ATK_TECH[cat];return{cat:cat,tid:t.tid,tech:t.tech,tac:t.tac,basis:basis,attack:cat!=='Other / not ICS-specific'};}
+function atkForVuln(v){
+ var w=((v.cwe_name||'')+' '+(v.cwe_id||'')).toLowerCase(),cls=(v.classes||[]).join(' ').toLowerCase();
+ if(/resource consumption|null pointer|infinite loop|reachable assertion|uncontrolled recursion|divide by zero|memory leak|resource exhaustion|allocation of resources|stack exhaustion/.test(w))return atkPack('Denial of service','CWE');
+ if(/command injection|os command|argument injection|generation of code|expression language|template injection/.test(w))return atkPack('Unauthorized command / parameter','CWE');
+ if(/authentication|credential|password|hard-coded|hardcoded|missing encryption|cleartext|improper authorization|missing authorization|incorrect permission|improper access control|improper privilege|session fixation/.test(w))return atkPack('Credential abuse','CWE');
+ if(/remote access software/.test(cls))return atkPack('Remote-service pivot','CWE');
+ if(/sql injection|path traversal|out-of-bounds|buffer|deserialization|improper input validation|use after free|cross-site|xss|ssrf|server-side request|integer overflow|type confusion|format string|improper neutralization|xml|xxe|injection|code execution|double free|heap/.test(w))return atkPack('Exploit public-facing / HMI','CWE');
+ if(!(v.cwe_id||v.cwe_name))return atkPack('Other / not ICS-specific','CWE');
+ return atkPack('Exploit public-facing / HMI','CWE');}
+function atkForInc(i){
+ var a=(i.attack_type||'').toLowerCase();
+ if(/\bdos\b|denial|flood/.test(a))return atkPack('Denial of service','observed');
+ if(/stolen cred|brute force|account takeover|privilege abuse|phishing|credential|use of stolen/.test(a))return atkPack('Credential abuse','observed');
+ if(/remote device manipulation|unauthorized command|setpoint|manipulat/.test(a))return atkPack('Unauthorized command / parameter','observed');
+ if(/exploit|vulnerability exploitation|backdoor/.test(a))return atkPack('Exploit public-facing / HMI','observed');
+ if(/campaign|\bc2\b|lateral|remote services/.test(a))return atkPack('Remote-service pivot','observed');
+ return atkPack('Other / not ICS-specific','observed');}
+function enrichInc(){if(M&&M.incidents)M.incidents.forEach(i=>{if(!i._atk)i._atk=atkForInc(i);});}
+function enrichNIST(){if(!V)return;V.forEach(v=>{if(v._enr)return;const g=nistGroup(v);v._g=g;v._cat=NISTCAT[g];v._fips=fipsOf(v);v._ot=otSys(v);v._atk=atkForVuln(v);v._enr=true;});}
 const SEV_ORDER=['Critical','High','Medium','Low'];
 const SEV_MEAN={Critical:'Catastrophic — control, safety, or property at risk; often reachable remotely without authentication.',High:'Serious — process control significantly affected; damage possible.',Medium:'Moderate — some functions or monitoring affected.',Low:'Limited — hard to exploit or minor effect; the process keeps running.'};
 const NISTLINKS={csf:'https://www.nist.gov/cyberframework',ot:'https://csrc.nist.gov/pubs/sp/800/82/r3/final',fips:'https://csrc.nist.gov/pubs/fips/199/final'};
@@ -538,7 +568,7 @@ function riskLine(v){
  return grp.charAt(0).toUpperCase()+grp.slice(1)+'.'+net+kev;
 }
 
-let NF={q:'',cat:[],ot:[],sev:[],cls:[]};
+let NF={q:'',cat:[],ot:[],sev:[],cls:[],atk:[]};
 let PF={q:''};
 function prodView(){
 return `<h2>Products</h2><p class="sub">Every distinct SCADA/ICS product with at least one vulnerability in the dataset, grouped by vendor. The number next to each is how many CVEs affect that product.</p>
@@ -573,6 +603,7 @@ function catView(){
   <div class="lcard"><h3>NIST CSF 2.0 categories (Protect)</h3><ul><li><b>PR.AA</b> — Identity, Authentication & Access Control</li><li><b>PR.DS</b> — Data Security</li><li><b>PR.PS</b> — Platform Security</li><li><b>PR.IR</b> — Infrastructure Resilience</li></ul><p class="srcnote"><a href="${NISTLINKS.csf}" target="_blank" rel="noopener">NIST CSF 2.0</a></p></div>
   <div class="lcard"><h3>OT system categories — SP 800-82</h3><ul><li>SCADA / HMI · PLC / RTU · Engineering WS</li><li>Data Historian · OPC / Platform · Remote Access</li><li>Network device · other</li></ul><p class="srcnote"><a href="${NISTLINKS.ot}" target="_blank" rel="noopener">NIST SP 800-82 Rev 3</a></p></div>
   <div class="lcard"><h3>Severity (CVSS) — what it means</h3><ul><li><b>Critical</b> — ${esc(SEV_MEAN.Critical)}</li><li><b>High</b> — ${esc(SEV_MEAN.High)}</li><li><b>Medium</b> — ${esc(SEV_MEAN.Medium)}</li><li><b>Low</b> — ${esc(SEV_MEAN.Low)}</li></ul></div>
+  <div class="lcard"><h3>Attack type — MITRE ATT&amp;CK for ICS</h3><ul><li>Unauthorized command / parameter · Credential abuse</li><li>Exploit public-facing / HMI · Denial of service</li><li>Remote-service pivot · Other / not ICS-specific</li></ul><p class="srcnote"><a href="https://attack.mitre.org/matrices/ics/" target="_blank" rel="noopener">ATT&amp;CK for ICS</a> · for CVEs this is indicative, derived from the CWE</p></div>
  </div>
  <div class="ctrl">
  <label>Search<input type="search" id="nq" placeholder="CVE, vendor, CWE, product" value="${esc(NF.q)}"></label>
@@ -580,18 +611,19 @@ function catView(){
  <div class="fld"><span>CSF category</span>${msel('cat',Object.values(NISTCAT).map(c=>[c.cat,c.cat+' \u00b7 '+c.name]))}</div>
  <div class="fld"><span>OT system</span>${msel('ot',OTSYS_LIST)}</div>
  <div class="fld"><span>Asset class</span>${msel('cls',classes)}</div>
+ <div class="fld"><span>ATT&amp;CK (ICS)</span>${msel('atk',ATK_ORDER)}</div>
  <button type="button" data-nreset>Reset</button></div>
  <div id="catres"></div>`;
 }
 let NPAGE=0;
 function catRows(){
  enrichNIST();
- const q=(NF.q||'').toLowerCase();const r=V.filter(v=>(!NF.cat.length||NF.cat.includes(v._cat.cat))&&(!NF.ot.length||NF.ot.includes(v._ot))&&(!NF.sev.length||NF.sev.includes(v.severity||'Not scored'))&&(!NF.cls.length||(v.classes||[]).some(c=>NF.cls.includes(c)))&&(!q||[v.cve,v.vendor,v.cwe_id,v.cwe_name,v.descr,v._cat.cat,v._cat.name,v._ot,...(v.products||[])].join(' ').toLowerCase().includes(q)));
- EXPORT={title:'NIST Categories',cols:[{label:'CVE',get:v=>v.cve},{label:'Severity',get:v=>v.severity||'Not scored'},{label:'FIPS impact',get:v=>v._fips},{label:'CSF function',get:v=>v._cat.func},{label:'CSF category',get:v=>v._cat.cat+' '+v._cat.name},{label:'800-53 family',get:v=>v._cat.fam},{label:'OT system',get:v=>v._ot},{label:'CWE',get:v=>v.cwe_id||''},{label:'Vendor',get:v=>v.vendor},{label:'Origin',get:v=>v.origin||'Purdue-generated'}],rows:r};
+ const q=(NF.q||'').toLowerCase();const r=V.filter(v=>(!NF.cat.length||NF.cat.includes(v._cat.cat))&&(!NF.ot.length||NF.ot.includes(v._ot))&&(!NF.sev.length||NF.sev.includes(v.severity||'Not scored'))&&(!NF.cls.length||(v.classes||[]).some(c=>NF.cls.includes(c)))&&(!NF.atk.length||NF.atk.includes(v._atk.cat))&&(!q||[v.cve,v.vendor,v.cwe_id,v.cwe_name,v.descr,v._cat.cat,v._cat.name,v._ot,v._atk.cat,v._atk.tid,...(v.products||[])].join(' ').toLowerCase().includes(q)));
+ EXPORT={title:'NIST Categories',cols:[{label:'CVE',get:v=>v.cve},{label:'Severity',get:v=>v.severity||'Not scored'},{label:'FIPS impact',get:v=>v._fips},{label:'CSF function',get:v=>v._cat.func},{label:'CSF category',get:v=>v._cat.cat+' '+v._cat.name},{label:'800-53 family',get:v=>v._cat.fam},{label:'OT system',get:v=>v._ot},{label:'ATT&CK category',get:v=>v._atk.cat},{label:'ATT&CK technique',get:v=>v._atk.tid+' '+v._atk.tech},{label:'ATT&CK basis',get:v=>v._atk.basis},{label:'CWE',get:v=>v.cwe_id||''},{label:'Vendor',get:v=>v.vendor},{label:'Origin',get:v=>v.origin||'Purdue-generated'}],rows:r};
  const P=50,pages=Math.max(1,Math.ceil(r.length/P));NPAGE=Math.min(NPAGE,pages-1);
- const rows=r.slice(NPAGE*P,NPAGE*P+P).map(v=>`<tr style="cursor:pointer" data-cve="${esc(v.cve)}"><td data-l="CVE"><span class="cve">${esc(v.cve)}</span>${v.kev==='Yes'?' <span class="kev">KEV</span>':''}</td><td data-l="Severity">${v.severity?`<span class="sev sev-${esc(v.severity)}">${esc(v.severity)}</span>`:'<span class="sub">not scored</span>'}</td><td data-l="FIPS">${esc(v._fips)}</td><td data-l="CSF">${esc(v._cat.cat)}</td><td data-l="OT system">${esc(v._ot)}</td><td data-l="Weakness">${esc(v.cwe_id||'–')}</td><td data-l="Vendor">${esc(v.vendor)}</td></tr>`).join('');
+ const rows=r.slice(NPAGE*P,NPAGE*P+P).map(v=>`<tr style="cursor:pointer" data-cve="${esc(v.cve)}"><td data-l="CVE"><span class="cve">${esc(v.cve)}</span>${v.kev==='Yes'?' <span class="kev">KEV</span>':''}</td><td data-l="Severity">${v.severity?`<span class="sev sev-${esc(v.severity)}">${esc(v.severity)}</span>`:'<span class="sub">not scored</span>'}</td><td data-l="FIPS">${esc(v._fips)}</td><td data-l="CSF">${esc(v._cat.cat)}</td><td data-l="OT system">${esc(v._ot)}</td><td data-l="ATT&CK (ICS)" title="${esc(v._atk.tid+' '+v._atk.tech)}">${esc(v._atk.cat)}</td><td data-l="Weakness">${esc(v.cwe_id||'–')}</td><td data-l="Vendor">${esc(v.vendor)}</td></tr>`).join('');
  document.getElementById('catres').innerHTML=`<p class="count">${fmt(r.length)} of ${fmt(V.length)} CVEs · click a row for details</p>
- <div class="scroll"><table class="stack"><thead><tr><th>CVE</th><th>Severity</th><th>FIPS impact</th><th>CSF</th><th>OT system</th><th>Weakness</th><th>Vendor</th></tr></thead><tbody>${rows||'<tr><td colspan="7">No CVEs match these filters.</td></tr>'}</tbody></table></div>
+ <div class="scroll"><table class="stack"><thead><tr><th>CVE</th><th>Severity</th><th>FIPS impact</th><th>CSF</th><th>OT system</th><th>ATT&CK (ICS)</th><th>Weakness</th><th>Vendor</th></tr></thead><tbody>${rows||'<tr><td colspan="8">No CVEs match these filters.</td></tr>'}</tbody></table></div>
  <div class="pager"><button type="button" data-npg="-1" ${NPAGE?'':'disabled'}>Previous</button><span class="sub">Page ${NPAGE+1} of ${pages}</span><button type="button" data-npg="1" ${NPAGE<pages-1?'':'disabled'}>Next</button></div>`;
 }
 
@@ -604,7 +636,7 @@ function detailView(cve){
  const nvd=nvdLink(v.cve),cwe=cweLink(v.cwe_id);
  return `<div class="detail"><a class="back" href="#nistcat">← Back to NIST Categories</a>
  <h2>${esc(v.cve)}</h2>
- <div class="drow">${sv}${v.kev==='Yes'?' <span class="kev">KEV — exploited in the wild</span>':''} <span class="badge2">FIPS ${esc(v._fips)}</span> <span class="badge2">${esc(v._cat.cat)}</span> <span class="badge2">${esc(v._ot)}</span></div>
+ <div class="drow">${sv}${v.kev==='Yes'?' <span class="kev">KEV — exploited in the wild</span>':''} <span class="badge2">FIPS ${esc(v._fips)}</span> <span class="badge2">${esc(v._cat.cat)}</span> <span class="badge2">${esc(v._ot)}</span> <span class="badge2">ATT&CK ${esc(v._atk.tid)}</span></div>
  <div class="dsec"><h3>Description</h3><p>${esc(v.descr||'—')}</p></div>
  <div class="dsec"><h3>Risk / Impact (OT)</h3><p>${esc(riskLine(v))}</p></div>
  <div class="dsec"><h3>NIST mapping</h3><dl class="kv">
@@ -613,6 +645,7 @@ function detailView(cve){
    <dt>SP 800-53 family</dt><dd>${esc(v._cat.fam)}</dd>
    <dt>Impact level (FIPS 199)</dt><dd>${esc(v._fips)}</dd>
    <dt>OT system (SP 800-82)</dt><dd>${esc(v._ot)}</dd>
+   <dt>Attack type (ATT&CK ICS)</dt><dd>${esc(v._atk.cat)} — ${esc(v._atk.tid)} ${esc(v._atk.tech)} · <span class="sub">${v._atk.basis==='CWE'?'indicative, derived from CWE':esc(v._atk.basis)}</span></dd>
    <dt>Weakness (CWE)</dt><dd>${cwe?`<a href="${cwe}" target="_blank" rel="noopener">${esc(v.cwe_id)}${v.cwe_name?' — '+esc(v.cwe_name):''}</a>`:esc(v.cwe_id||'—')}</dd>
    <dt>Asset class</dt><dd>${esc((v.classes||[]).join(', ')||'—')}</dd>
  </dl><p class="srcnote">This NIST mapping is analysis (Purdue-generated), derived from the CWE, CVSS, and product type. References: <a href="${NISTLINKS.csf}" target="_blank" rel="noopener">CSF 2.0</a> · <a href="${NISTLINKS.ot}" target="_blank" rel="noopener">SP 800-82</a> · <a href="${NISTLINKS.fips}" target="_blank" rel="noopener">FIPS 199</a>.</p></div>
@@ -672,7 +705,7 @@ const id=e.target.id;
 if(e.target.matches&&e.target.matches('input[type=checkbox][data-nf]')){const g=e.target.dataset.nf,val=e.target.value;if(e.target.checked){if(!NF[g].includes(val))NF[g].push(val);}else{NF[g]=NF[g].filter(x=>x!==val);}const w=e.target.closest('.msel');if(w){const t=w.querySelector('.msel-txt');if(t)t.textContent=NF[g].length?NF[g].length+' selected':'All';}NPAGE=0;catRows();return;}
 if(['q','cls','sev','kev','net'].includes(id)){flt[id]=e.target.value;page=0;vulnRows()}
 if(id==='sv'){sv=e.target.value;route()}
-if(id==='iq'){ifl.q=e.target.value;incRows()}if(id==='isrc'){ifl.src=e.target.value;incRows()}if(id==='irel'){ifl.rel=e.target.value;incRows()}if(id==='iatk'){ifl.atk=e.target.value;incRows()}if(id==='ictry'){ifl.ctry=e.target.value;incRows()}if(id==='nq'){NF.q=e.target.value;NPAGE=0;catRows()}
+if(id==='iq'){ifl.q=e.target.value;incRows()}if(id==='isrc'){ifl.src=e.target.value;incRows()}if(id==='irel'){ifl.rel=e.target.value;incRows()}if(id==='iatk'){ifl.atk=e.target.value;incRows()}if(id==='ictry'){ifl.ctry=e.target.value;incRows()}if(id==='iacat'){ifl.acat=e.target.value;incRows()}if(id==='nq'){NF.q=e.target.value;NPAGE=0;catRows()}
 if(id==='pq'){PF.q=e.target.value;prodRows()}
 });
 document.getElementById('view').addEventListener('click',e=>{
@@ -690,9 +723,9 @@ document.addEventListener('click',e=>{
  if(!e.target.closest('.msel'))document.querySelectorAll('.msel-panel').forEach(p=>p.setAttribute('hidden',''));
 });
 document.getElementById('view').addEventListener('click',function(e){
- if(e.target.closest('[data-nreset]')){NF={q:'',cat:[],ot:[],sev:[],cls:[]};NPAGE=0;route();return;}
+ if(e.target.closest('[data-nreset]')){NF={q:'',cat:[],ot:[],sev:[],cls:[],atk:[]};NPAGE=0;route();return;}
  const npg=e.target.closest('[data-npg]');if(npg){NPAGE+=(+npg.dataset.npg);catRows();return;}
- const cell=e.target.closest('[data-mxs]');if(cell){NF={q:'',cat:[],ot:[],sev:[],cls:[]};NF.sev=[cell.dataset.mxs];if(cell.dataset.mxk==='csf')NF.cat=[cell.dataset.mxv];else NF.ot=[cell.dataset.mxv];NPAGE=0;location.hash='#nistcat';if(location.hash==='#nistcat')route();return;}
+ const cell=e.target.closest('[data-mxs]');if(cell){NF={q:'',cat:[],ot:[],sev:[],cls:[],atk:[]};NF.sev=[cell.dataset.mxs];if(cell.dataset.mxk==='csf')NF.cat=[cell.dataset.mxv];else NF.ot=[cell.dataset.mxv];NPAGE=0;location.hash='#nistcat';if(location.hash==='#nistcat')route();return;}
  const cv=e.target.closest('[data-cve]');if(cv){location.hash='#detail/'+encodeURIComponent(cv.dataset.cve);return;}
  const mx=e.target.closest('[data-mx]');if(mx){const g=mx.dataset.mx,val=mx.dataset.val;if(g==='row'){MX.row=val;}else{const a=MX[g];const i=a.indexOf(val);if(i<0)a.push(val);else a.splice(i,1);}route();return;}
  if(e.target.closest('[data-mreset]')){MX.cls=[];MX.origin=[];route();return;}
