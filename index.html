@@ -164,10 +164,10 @@ body.role-guest #tabs a[href="#upload"]{display:none}
     <div class="gl" aria-hidden="true"><i style="width:38%;background:#1f3864"></i><i style="width:34%;margin-left:20%;background:#70ad47"></i><i style="width:46%;margin-left:44%;background:#5b9bd5"></i></div>
     <h1>SCADA Risk Database</h1>
     <p class="s">Purdue &times; FM Global &middot; sign in to continue</p>
-    <label>Username<input id="lg-user" type="text" placeholder="admin or guest" autocapitalize="none" spellcheck="false" autocomplete="username"></label>
+    <label>Email<input id="lg-user" type="email" placeholder="name@email.com" autocapitalize="none" spellcheck="false" autocomplete="username"></label>
     <div style="display:grid;gap:6px"><label for="lg-pass">Password</label><div class="pw"><input id="lg-pass" type="password" autocomplete="current-password"><button type="button" id="lg-show" aria-pressed="false">Show</button></div></div>
     <button type="submit" class="go">Sign in</button>
-    <p class="err" id="lg-err">Wrong username or password.</p>
+    <p class="err" id="lg-err">Wrong email or password.</p>
   </form>
 </div>
 <script>
@@ -209,7 +209,7 @@ body.role-guest #tabs a[href="#upload"]{display:none}
       btn.disabled=false;
       var role=(!r.error&&r.data)?r.data:null;
       if(role){sessionStorage.setItem('fmdb_role',role);grant(role);}
-      else{err.textContent='Wrong username or password.';err.style.display='block';}
+      else{err.textContent='Wrong email or password.';err.style.display='block';}
     }).catch(function(){btn.disabled=false;err.textContent='Could not reach the login service.';err.style.display='block';});
   });
 })();
